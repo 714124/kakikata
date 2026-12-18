@@ -20,7 +20,7 @@
 
         /* レスポンシブなマス目サイズ（1画面に2段収めつつ大きく確保） */
         :root {
-            --cell-size: clamp(118px, min(19vw, 22dvh), 210px);
+            --cell-size: clamp(112px, min(16.5vw, 19.5dvh), 205px);
         }
 
         .canvas-container {
@@ -96,8 +96,8 @@
             display: flex;
             flex-wrap: nowrap;
             align-items: center;
-            gap: 12px;
-            padding: 12px 14px;
+            gap: 10px;
+            padding: 10px 12px;
             background: white;
             border-radius: 20px;
             border: 3px solid #ffd93d;
@@ -150,15 +150,15 @@
         </header>
 
         <!-- メイン2セクション（1画面内で均等配分） -->
-        <main class="grid grid-rows-2 gap-3 flex-1 min-h-0 pb-1">
+        <main class="grid grid-rows-2 gap-2 flex-1 min-h-0 pb-1">
             <!-- お名前セクション -->
             <section class="section-card min-h-0" id="section-name">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 shrink-0">
-                    <div class="flex items-center gap-3 flex-1 min-w-[220px]">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1 shrink-0">
+                    <div class="flex items-center gap-2 flex-1 min-w-[220px]">
                         <div class="section-title">✨ おなまえ</div>
                         <input type="text" id="nameInput" placeholder="なまえを いれてね"
                             value="たなかたろう"
-                            class="flex-1 max-w-xs px-3 py-1.5 border-2 border-orange-200 rounded-xl text-base focus:border-orange-400 outline-none transition bg-white"
+                            class="flex-1 max-w-xs px-3 py-1 border-2 border-orange-200 rounded-xl text-sm sm:text-base focus:border-orange-400 outline-none transition bg-white"
                             oninput="refreshSection('name')">
                     </div>
                     <div class="flex gap-2">
@@ -175,11 +175,11 @@
 
             <!-- ことばセクション -->
             <section class="section-card min-h-0" id="section-word">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 shrink-0">
-                    <div class="flex items-center gap-3 flex-1 min-w-[220px]">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1 shrink-0">
+                    <div class="flex items-center gap-2 flex-1 min-w-[220px]">
                         <div class="section-title">🍎 ことば</div>
                         <input type="text" id="wordInput" value="あいうえお"
-                            class="flex-1 max-w-xs px-3 py-1.5 border-2 border-green-200 rounded-xl text-base focus:border-green-400 outline-none transition bg-white"
+                            class="flex-1 max-w-xs px-3 py-1 border-2 border-green-200 rounded-xl text-sm sm:text-base focus:border-green-400 outline-none transition bg-white"
                             oninput="refreshSection('word')">
                     </div>
                     <div class="flex gap-2">
