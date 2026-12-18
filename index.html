@@ -7,29 +7,38 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
-        body {
+        /* 画面全体がビューポート内に収まるよう高さを制御 */
+        html, body {
             font-family: 'Kiwi Maru', serif;
             background-color: #f8fafc;
             touch-action: none;
             user-select: none;
+            height: 100dvh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* レスポンシブなマス目サイズ（1画面に2段収めつつ大きく確保） */
+        :root {
+            --cell-size: clamp(118px, min(19vw, 22dvh), 210px);
         }
 
         .canvas-container {
             position: relative;
             background-color: white;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            border-radius: 14px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.08);
             border: 3px dashed #cbd5e1;
-            width: 140px;
-            height: 140px;
+            width: var(--cell-size);
+            height: var(--cell-size);
             flex-shrink: 0;
-            transition: all 0.3s ease;
+            transition: all 0.25s ease;
         }
 
         /* ロック時のスタイル */
         .canvas-container.locked {
-            border: 5px solid #ffcf33;
-            box-shadow: 0 0 15px rgba(255, 207, 51, 0.5);
+            border: 4px solid #ffcf33;
+            box-shadow: 0 0 14px rgba(255, 207, 51, 0.45);
             background-color: #fffdf5;
         }
 
@@ -37,6 +46,8 @@
             position: absolute;
             top: 0;
             left: 0;
+            width: 100%;
+            height: 100%;
             z-index: 10;
             cursor: crosshair;
             touch-action: none;
@@ -44,14 +55,12 @@
 
         .trace-bg {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 8rem;
+            font-size: calc(var(--cell-size) * 0.72);
+            line-height: 1;
             color: #f1f5f9;
             z-index: 1;
             pointer-events: none;
@@ -62,7 +71,7 @@
             top: 50%;
             left: 0;
             right: 0;
-            border-top: 1px dotted #e2e8f0;
+            border-top: 1px dashed #e2e8f0;
             z-index: 0;
         }
 
@@ -71,105 +80,124 @@
             top: 0;
             bottom: 0;
             left: 50%;
-            border-left: 1px dotted #e2e8f0;
+            border-left: 1px dashed #e2e8f0;
             z-index: 0;
         }
 
+        .section-card {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* 練習行：1画面内で横並び＆はみ出し時は行内スクロールで被りを防止 */
         .practice-row {
             display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
-            padding: 20px;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
             background: white;
-            border-radius: 24px;
-            border: 4px solid #ffd93d;
-            min-height: 200px;
+            border-radius: 20px;
+            border: 3px solid #ffd93d;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
         }
 
         .section-title {
-            font-size: 1.5rem;
+            font-size: clamp(1.05rem, 2vw, 1.35rem);
             font-weight: bold;
             color: #475569;
-            margin-bottom: 12px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
+            white-space: nowrap;
         }
 
         .btn-done {
-            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
-            box-shadow: 0 4px 15px rgba(255, 154, 158, 0.4);
+            background: linear-gradient(135deg, #ff9a9e 0%, #f472b6 100%);
+            box-shadow: 0 3px 10px rgba(244, 114, 182, 0.35);
         }
 
         .btn-save {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.35);
         }
     </style>
 </head>
-<body class="p-4 md:p-8">
+<body class="p-2 sm:p-3 flex flex-col h-dvh overflow-hidden">
 
-    <div class="max-w-6xl mx-auto">
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row justify-between items-center mb-8 bg-white p-6 rounded-3xl border-b-8 border-blue-400 gap-4">
-            <div>
-                <h1 class="text-3xl font-bold text-blue-600">🚀 かきかたクエスト</h1>
-                <p class="text-gray-400 text-sm">なまえや ことばを いれて チャレンジ！</p>
+    <div class="max-w-6xl w-full mx-auto flex flex-col flex-1 min-h-0 gap-2.5">
+        <!-- Header（コンパクト化） -->
+        <header class="flex flex-wrap justify-between items-center bg-white px-4 py-2 rounded-2xl border-b-4 border-blue-400 gap-2 shrink-0 shadow-sm">
+            <div class="flex items-baseline gap-3">
+                <h1 class="text-xl sm:text-2xl font-bold text-blue-600 leading-tight">🚀 かきかたクエスト</h1>
+                <p class="hidden sm:block text-gray-400 text-xs">なまえや ことばを いれて チャレンジ！</p>
             </div>
-            <div class="flex items-center gap-4">
-                <div class="flex items-center gap-2 bg-gray-50 p-2 rounded-xl border">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center gap-1.5 bg-gray-50 px-2.5 py-1 rounded-xl border">
                     <span class="text-xs font-bold text-gray-500">いろ:</span>
-                    <input type="color" id="penColor" value="#3b82f6" class="w-10 h-10 rounded cursor-pointer border-none bg-transparent">
+                    <input type="color" id="penColor" value="#3b82f6" class="w-7 h-7 rounded cursor-pointer border-none bg-transparent">
                 </div>
-                <button onclick="clearAll()" id="clearAllBtn" class="bg-gray-200 text-gray-600 px-6 py-2 rounded-full font-bold hover:bg-gray-300 transition">
+                <button onclick="clearAll()" id="clearAllBtn" class="bg-gray-200 text-gray-700 px-3.5 py-1.5 rounded-full text-sm font-bold hover:bg-gray-300 transition active:scale-95">
                     やりなおす 🧹
                 </button>
             </div>
-        </div>
+        </header>
 
-        <!-- お名前セクション -->
-        <div class="mb-10" id="section-name">
-            <div class="flex justify-between items-end mb-3">
-                <div class="section-title">✨ おなまえ</div>
-                <div class="flex gap-2">
-                    <button id="lockBtn-name" onclick="toggleLock('name')" class="btn-done text-white px-6 py-2 rounded-full font-extrabold text-lg active:scale-95 transition">
-                        できた！ ✨
-                    </button>
-                    <button id="saveBtn-name" onclick="saveAsImage('name')" class="btn-save hidden text-white px-6 py-2 rounded-full font-extrabold text-lg active:scale-95 transition">
-                        ほぞんする 💾
-                    </button>
+        <!-- メイン2セクション（1画面内で均等配分） -->
+        <main class="grid grid-rows-2 gap-3 flex-1 min-h-0 pb-1">
+            <!-- お名前セクション -->
+            <section class="section-card min-h-0" id="section-name">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 shrink-0">
+                    <div class="flex items-center gap-3 flex-1 min-w-[220px]">
+                        <div class="section-title">✨ おなまえ</div>
+                        <input type="text" id="nameInput" placeholder="なまえを いれてね"
+                            value="たなかたろう"
+                            class="flex-1 max-w-xs px-3 py-1.5 border-2 border-orange-200 rounded-xl text-base focus:border-orange-400 outline-none transition bg-white"
+                            oninput="refreshSection('name')">
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="lockBtn-name" onclick="toggleLock('name')" class="btn-done text-white px-4 py-1.5 rounded-full font-extrabold text-sm active:scale-95 transition">
+                            できた！ ✨
+                        </button>
+                        <button id="saveBtn-name" onclick="saveAsImage('name')" class="btn-save hidden text-white px-4 py-1.5 rounded-full font-extrabold text-sm active:scale-95 transition">
+                            ほぞんする 💾
+                        </button>
+                    </div>
                 </div>
-            </div>
-            <div class="mb-4">
-                <input type="text" id="nameInput" placeholder="なまえを いれてね" 
-                    value="たなかたろう"
-                    class="w-full md:w-1/2 p-3 border-4 border-orange-100 rounded-2xl text-xl focus:border-orange-400 outline-none transition"
-                    oninput="refreshSection('name')">
-            </div>
-            <div id="nameContainer" class="practice-row border-orange-400"></div>
-        </div>
+                <div id="nameContainer" class="practice-row border-orange-400"></div>
+            </section>
 
-        <!-- ことばセクション -->
-        <div class="mb-10" id="section-word">
-            <div class="flex justify-between items-end mb-3">
-                <div class="section-title">🍎 ことば</div>
-                <div class="flex gap-2">
-                    <button id="lockBtn-word" onclick="toggleLock('word')" class="btn-done text-white px-6 py-2 rounded-full font-extrabold text-lg active:scale-95 transition">
-                        できた！ ✨
-                    </button>
-                    <button id="saveBtn-word" onclick="saveAsImage('word')" class="btn-save hidden text-white px-6 py-2 rounded-full font-extrabold text-lg active:scale-95 transition">
-                        ほぞんする 💾
-                    </button>
+            <!-- ことばセクション -->
+            <section class="section-card min-h-0" id="section-word">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 shrink-0">
+                    <div class="flex items-center gap-3 flex-1 min-w-[220px]">
+                        <div class="section-title">🍎 ことば</div>
+                        <input type="text" id="wordInput" value="あいうえお"
+                            class="flex-1 max-w-xs px-3 py-1.5 border-2 border-green-200 rounded-xl text-base focus:border-green-400 outline-none transition bg-white"
+                            oninput="refreshSection('word')">
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="lockBtn-word" onclick="toggleLock('word')" class="btn-done text-white px-4 py-1.5 rounded-full font-extrabold text-sm active:scale-95 transition">
+                            できた！ ✨
+                        </button>
+                        <button id="saveBtn-word" onclick="saveAsImage('word')" class="btn-save hidden text-white px-4 py-1.5 rounded-full font-extrabold text-sm active:scale-95 transition">
+                            ほぞんする 💾
+                        </button>
+                    </div>
                 </div>
-            </div>
-            <div class="mb-4">
-                <input type="text" id="wordInput" value="あいうえお" 
-                    class="w-full md:w-1/2 p-3 border-4 border-green-100 rounded-2xl text-xl focus:border-green-400 outline-none transition"
-                    oninput="refreshSection('word')">
-            </div>
-            <div id="wordContainer" class="practice-row border-green-400"></div>
-        </div>
+                <div id="wordContainer" class="practice-row border-green-400"></div>
+            </section>
+        </main>
     </div>
+
+    <!-- 通知トースト（alert代替） -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-sm font-bold px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
 
     <!-- 保存用の隠しキャンバス -->
     <canvas id="exportCanvas" style="display:none;"></canvas>
@@ -179,27 +207,39 @@
         const activeCanvases = new Map();
         const lockStates = { name: false, word: false };
 
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
         function refreshSection(prefix) {
-            if (lockStates[prefix]) return; // ロック中は更新しない
+            if (lockStates[prefix]) return;
 
             const input = document.getElementById(`${prefix}Input`);
             const container = document.getElementById(`${prefix}Container`);
             const text = input.value;
 
-            // 既存の該当セクションのキャンバス情報をクリア
-            for (let key of activeCanvases.keys()) {
-                if (key.startsWith(prefix)) activeCanvases.delete(key);
+            for (const key of Array.from(activeCanvases.keys())) {
+                if (key.startsWith(`${prefix}-`)) activeCanvases.delete(key);
             }
             container.innerHTML = '';
 
             [...text].forEach((char, i) => {
                 const uniqueId = `${prefix}-${i}`;
                 const wrap = document.createElement('div');
-                wrap.className = 'flex flex-col items-center gap-2';
+                wrap.className = 'flex flex-col items-center shrink-0';
                 wrap.innerHTML = `
                     <div class="canvas-container" id="cont-${uniqueId}">
-                        <div class="guide-line"></div><div class="guide-line-v"></div>
-                        <div class="trace-bg">${char}</div>
+                        <div class="guide-line"></div>
+                        <div class="guide-line-v"></div>
+                        <div class="trace-bg">${escapeHtml(char)}</div>
                         <canvas id="canv-${uniqueId}"></canvas>
                     </div>
                 `;
@@ -208,30 +248,45 @@
             });
         }
 
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
         function setupCanvas(uniqueId, prefix) {
             const canvas = document.getElementById(`canv-${uniqueId}`);
             const container = document.getElementById(`cont-${uniqueId}`);
             const ctx = canvas.getContext('2d');
 
-            canvas.width = container.offsetWidth;
-            canvas.height = container.offsetHeight;
+            const size = Math.max(1, container.clientWidth || container.offsetWidth);
+            canvas.width = size;
+            canvas.height = size;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
-            ctx.lineWidth = 10;
+            ctx.lineWidth = Math.max(8, Math.round(size * 0.075));
 
             activeCanvases.set(uniqueId, { canvas, ctx, isDrawing: false, prefix });
 
             const getPos = (e) => {
                 const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+                const scaleX = canvas.width / (rect.width || 1);
+                const scaleY = canvas.height / (rect.height || 1);
                 return {
-                    x: (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left,
-                    y: (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top
+                    x: (clientX - rect.left) * scaleX,
+                    y: (clientY - rect.top) * scaleY
                 };
             };
 
             const start = (e) => {
                 if (lockStates[prefix]) return;
                 const state = activeCanvases.get(uniqueId);
+                if (!state) return;
                 state.isDrawing = true;
                 const pos = getPos(e);
                 state.ctx.beginPath();
@@ -249,14 +304,14 @@
 
             const stop = () => {
                 const state = activeCanvases.get(uniqueId);
-                if(state) state.isDrawing = false;
+                if (state) state.isDrawing = false;
             };
 
             canvas.addEventListener('mousedown', start);
             canvas.addEventListener('mousemove', move);
             window.addEventListener('mouseup', stop);
-            canvas.addEventListener('touchstart', (e) => { e.preventDefault(); start(e); });
-            canvas.addEventListener('touchmove', (e) => { e.preventDefault(); move(e); });
+            canvas.addEventListener('touchstart', (e) => { e.preventDefault(); start(e); }, { passive: false });
+            canvas.addEventListener('touchmove', (e) => { e.preventDefault(); move(e); }, { passive: false });
             canvas.addEventListener('touchend', stop);
         }
 
@@ -264,103 +319,111 @@
             const btn = document.getElementById(`lockBtn-${prefix}`);
             const saveBtn = document.getElementById(`saveBtn-${prefix}`);
             const input = document.getElementById(`${prefix}Input`);
-            
+
             lockStates[prefix] = !lockStates[prefix];
 
             if (lockStates[prefix]) {
-                btn.textContent = "書きなおす ✏️";
-                btn.classList.replace('btn-done', 'bg-gray-400');
+                btn.textContent = '書きなおす ✏️';
+                btn.classList.remove('btn-done');
+                btn.classList.add('bg-gray-400');
                 saveBtn.classList.remove('hidden');
                 input.disabled = true;
                 input.classList.add('opacity-50');
-                
-                // コンテナにロック用クラスを追加
-                for (let [id, state] of activeCanvases) {
+
+                for (const [id, state] of activeCanvases) {
                     if (state.prefix === prefix) {
-                        document.getElementById(`cont-${id}`).classList.add('locked');
+                        const cont = document.getElementById(`cont-${id}`);
+                        if (cont) cont.classList.add('locked');
                     }
                 }
             } else {
-                btn.textContent = "できた！ ✨";
-                btn.classList.replace('bg-gray-400', 'btn-done');
+                btn.textContent = 'できた！ ✨';
+                btn.classList.remove('bg-gray-400');
+                btn.classList.add('btn-done');
                 saveBtn.classList.add('hidden');
                 input.disabled = false;
                 input.classList.remove('opacity-50');
 
-                for (let [id, state] of activeCanvases) {
+                for (const [id, state] of activeCanvases) {
                     if (state.prefix === prefix) {
-                        document.getElementById(`cont-${id}`).classList.remove('locked');
+                        const cont = document.getElementById(`cont-${id}`);
+                        if (cont) cont.classList.remove('locked');
                     }
                 }
             }
         }
 
-        async function saveAsImage(prefix) {
-            const container = document.getElementById(`${prefix}Container`);
-            const exportCanvas = document.getElementById('exportCanvas');
-            const eCtx = exportCanvas.getContext('2d');
-            
-            // 全体のサイズ計算
-            const canvasesInRow = Array.from(activeCanvases.entries())
-                .filter(([id, state]) => state.prefix === prefix)
-                .map(([id, state]) => state.canvas);
+        function saveAsImage(prefix) {
+            try {
+                const exportCanvas = document.getElementById('exportCanvas');
+                const eCtx = exportCanvas.getContext('2d');
 
-            if (canvasesInRow.length === 0) return;
+                const canvasesInRow = Array.from(activeCanvases.entries())
+                    .filter(([, state]) => state.prefix === prefix)
+                    .map(([, state]) => state.canvas);
 
-            const margin = 20;
-            const size = 140;
-            const gap = 15;
-            
-            exportCanvas.width = (size * canvasesInRow.length) + (gap * (canvasesInRow.length - 1)) + (margin * 2);
-            exportCanvas.height = size + (margin * 2);
+                if (canvasesInRow.length === 0) {
+                    showToast('ほぞんする もじが ありません');
+                    return;
+                }
 
-            // 背景塗り
-            eCtx.fillStyle = '#ffffff';
-            eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+                const margin = 24;
+                const size = canvasesInRow[0].width || 160;
+                const gap = 16;
 
-            // 各文字を合成
-            canvasesInRow.forEach((canvas, i) => {
-                const x = margin + (i * (size + gap));
-                const y = margin;
-                
-                // お手本(薄い文字)とガイドラインを再現（簡易版）
-                eCtx.strokeStyle = '#e2e8f0';
-                eCtx.setLineDash([5, 5]);
-                eCtx.strokeRect(x, y, size, size);
-                
-                // 書いた内容をコピー
-                eCtx.drawImage(canvas, x, y);
-            });
+                exportCanvas.width = (size * canvasesInRow.length) + (gap * (canvasesInRow.length - 1)) + (margin * 2);
+                exportCanvas.height = size + (margin * 2);
 
-            // ダウンロード
-            const link = document.createElement('a');
-            link.download = `かきかたクエスト_${new Date().getTime()}.png`;
-            link.href = exportCanvas.toDataURL();
-            link.click();
+                eCtx.fillStyle = '#ffffff';
+                eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+                canvasesInRow.forEach((canvas, i) => {
+                    const x = margin + (i * (size + gap));
+                    const y = margin;
+
+                    eCtx.save();
+                    eCtx.strokeStyle = '#cbd5e1';
+                    eCtx.setLineDash([6, 6]);
+                    eCtx.lineWidth = 2;
+                    eCtx.strokeRect(x, y, size, size);
+                    eCtx.restore();
+
+                    eCtx.drawImage(canvas, x, y, size, size);
+                });
+
+                const link = document.createElement('a');
+                link.download = `かきかたクエスト_${prefix}_${Date.now()}.png`;
+                link.href = exportCanvas.toDataURL('image/png');
+                link.click();
+                showToast('がぞうを ほぞんしました！ 💾');
+            } catch (err) {
+                showToast('ほぞんに しっぱいしました');
+            }
         }
 
         function clearAll() {
-            for (let [prefix, locked] of Object.entries(lockStates)) {
+            for (const [prefix, locked] of Object.entries(lockStates)) {
                 if (locked) toggleLock(prefix);
             }
-            for (let state of activeCanvases.values()) {
+            for (const state of activeCanvases.values()) {
                 state.ctx.clearRect(0, 0, state.canvas.width, state.canvas.height);
             }
+            showToast('ぜんぶ きれいにしました 🧹');
         }
 
-        window.onload = () => {
+        window.addEventListener('load', () => {
             refreshSection('name');
             refreshSection('word');
-        };
+        });
 
         let resizeTimer;
-        window.onresize = () => {
+        window.addEventListener('resize', () => {
             clearTimeout(resizeTimer);
             resizeTimer = setTimeout(() => {
                 if (!lockStates.name) refreshSection('name');
                 if (!lockStates.word) refreshSection('word');
-            }, 500);
-        };
+            }, 250);
+        });
     </script>
 </body>
 </html>
